@@ -1,8 +1,8 @@
 rule:
   any:
     - kind: string_fragment
-      regex: "—"
+      regex: "\u2014"
     - kind: comment
-      regex: "—"
+      regex: "\u2014"
     - kind: jsx_text
-      regex: "—"
+      regex: "\u2014"

@@ -34,10 +34,16 @@ globalThis.__run = (s) => {
   const input = JSON.parse(s);
   const picked = check(input, __h);
   if (!Array.isArray(picked)) throw new Error("check() must return an array of the matches it keeps");
-  return JSON.stringify(picked.map((m) => {
+  return JSON.stringify(picked.map((item) => {
+    const narrowed = item !== null && typeof item === "object" && "match" in item;
+    const m = narrowed ? item.match : item;
     const i = input.indexOf(m);
     if (i < 0) throw new Error("check() must return matches it was given, not copies");
-    return i;
+    if (!narrowed) return { i };
+    const at = item.at;
+    const valid = Array.isArray(at) && at.length === 2 && at.every(Number.isInteger) && 0 <= at[0] && at[0] <= at[1] && at[1] <= m.text.length;
+    if (!valid) throw new Error("{ match, at } needs at: [start, end] inside match.text");
+    return { i, at };
   }));
 };`;
 
@@ -90,7 +96,7 @@ globalThis.__run = (s) => {
         const message = messageOf(ctx, result.error, "check.js failed");
         return err(message === "interrupted" ? `check.js ran past its ${CPU_BUDGET_MS} ms budget` : message);
       }
-      const picked = JSON.parse(ctx.getString(result.value)) as number[];
+      const picked = JSON.parse(ctx.getString(result.value)) as { i: number; at?: [number, number] }[];
       result.value.dispose();
       return ok(picked);
     } finally {

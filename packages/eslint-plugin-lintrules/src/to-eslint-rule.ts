@@ -54,10 +54,10 @@ export const toEslintRule = (pkg: RulePackage): Rule.RuleModule => {
           const matches = found.value;
           if (matches.length === 0) return;
 
-          let kept = matches.map((_, i) => i);
+          let kept: { i: number; at?: [number, number] }[] = matches.map((_, i) => ({ i }));
           const text = context.sourceCode.text;
           const cachedKeep = checkKey === null ? undefined : matchCache.read(`${checkKey}-${language.lang}`, text);
-          if (Array.isArray(cachedKeep)) kept = cachedKeep as number[];
+          if (Array.isArray(cachedKeep)) kept = cachedKeep as typeof kept;
           else if (checkSource !== null) {
             sandbox ??= createSandbox(checkSource, helpers);
             if (!sandbox.ok) return failWith(context, manifest.id, sandbox.error);
@@ -69,12 +69,15 @@ export const toEslintRule = (pkg: RulePackage): Rule.RuleModule => {
             if (checkKey !== null) matchCache.write(`${checkKey}-${language.lang}`, text, kept);
           }
 
-          for (const i of kept) {
+          for (const { i, at } of kept) {
             const m = matches[i]!;
             const fix =
               m.fixText === null ? null : (fixer: Rule.RuleFixer) => fixer.replaceTextRange([m.start, m.end], m.fixText!);
+            const loc = at
+              ? { start: context.sourceCode.getLocFromIndex(m.start + at[0]), end: context.sourceCode.getLocFromIndex(m.start + at[1]) }
+              : { start: { line: m.startLine, column: m.startCol }, end: { line: m.endLine, column: m.endCol } };
             context.report({
-              loc: { start: { line: m.startLine, column: m.startCol }, end: { line: m.endLine, column: m.endCol } },
+              loc,
               message: manifest.message,
               ...(fix && manifest.fixKind === "fix" ? { fix } : {}),
               ...(fix && manifest.fixKind === "suggestion" ? { suggest: [{ desc: "Apply the rule's fix", fix }] } : {}),

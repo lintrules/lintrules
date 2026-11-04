@@ -33,8 +33,13 @@ const metavariablesOf = (spec: Spec) => {
   return { singles: [...singles], multis: [...multis] };
 };
 
-const render = (template: string, node: SgNode) =>
-  template.replace(METAVAR, (_, many: string | undefined, one: string) =>
+// A fix applies only to a match that binds every metavariable its template names, so one rule can
+// report several shapes and fix only the ones the template fits.
+const render = (template: string, node: SgNode) => {
+  const names = [...template.matchAll(METAVAR)];
+  const bound = names.every((m) => (m[1] ? true : node.getMatch(m[2]!) !== null));
+  if (!bound) return null;
+  return template.replace(METAVAR, (_, many: string | undefined, one: string) =>
     many
       ? node
           .getMultipleMatches(many)
@@ -42,6 +47,7 @@ const render = (template: string, node: SgNode) =>
           .join("")
       : (node.getMatch(one)?.text() ?? ""),
   );
+};
 
 // Every lintrules rule sees the same file in turn, so the last parse is shared.
 let lastParse: { lang: Lang; text: string; root: SgNode } | null = null;

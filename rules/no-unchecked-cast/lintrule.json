@@ -1,12 +1,22 @@
 {
   "id": "no-unchecked-cast",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "summary": "Don't cast an `any` or `unknown` value to a specific type.",
   "guards": "Agents casting parsed JSON or API responses to the type they hoped for instead of checking the shape.",
-  "languages": ["TypeScript", "Tsx"],
-  "linters": ["eslint"],
-  "helpers": ["typeOf"],
+  "languages": [
+    "TypeScript",
+    "Tsx"
+  ],
+  "linters": [
+    "eslint"
+  ],
+  "helpers": [
+    "typeOf"
+  ],
   "message": "This casts an unchecked value to a specific type. Check the shape instead, with a schema or a type guard.",
   "license": "MIT",
-  "tags": ["typescript", "type-safety"]
+  "tags": [
+    "typescript",
+    "type-safety"
+  ]
 }

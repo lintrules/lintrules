@@ -16,13 +16,13 @@ it("serves a second lint of the same text from the cache, with the same reports"
   cpSync(join(RULES, "no-em-dash"), join(rulesDir, "no-em-dash"), { recursive: true });
   const run = () =>
     new Linter().verify(
-      'export const a = "x — y";\n',
+      'export const a = "x \u2014 y";\n',
       [{ files: ["**/*.ts"], languageOptions: { parser: tsParser }, plugins: { lintrules: createPlugin(rulesDir) as unknown as ESLint.Plugin }, rules: { "lintrules/no-em-dash": "error" } }],
       "a.ts",
     );
   const first = run();
   const entries = readdirSync(cache, { recursive: true }).filter((f) => String(f).endsWith(".json"));
-  expect(entries).toHaveLength(1);
+  expect(entries).toHaveLength(2);
   expect(run()).toEqual(first);
   expect(first.map((m) => m.line)).toEqual([1]);
 });

@@ -1,4 +1,6 @@
 rule:
   any:
-    - pattern: $X as $T
-    - pattern: <$T>$X
+    - kind: as_expression
+      pattern: $X as $T
+    - kind: type_assertion
+      pattern: <$T>$X

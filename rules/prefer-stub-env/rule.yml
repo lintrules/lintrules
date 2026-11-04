@@ -1,6 +1,22 @@
 rule:
-  kind: expression_statement
-  has:
-    kind: assignment_expression
-    pattern: process.env.$K = $V
+  any:
+    - kind: expression_statement
+      has:
+        kind: assignment_expression
+        pattern: process.env.$K = $V
+    - kind: assignment_expression
+      pattern: process.env.$KEY = $VALUE
+      not:
+        inside:
+          kind: expression_statement
+    - kind: assignment_expression
+      pattern: process.env = $ENV
+    - kind: augmented_assignment_expression
+      has:
+        field: left
+        pattern: process.env.$KEY
+    - kind: unary_expression
+      pattern: delete process.env.$KEY
+    - kind: call_expression
+      pattern: Object.assign(process.env, $$$ARGS)
 fix: vi.stubEnv("$K", $V);

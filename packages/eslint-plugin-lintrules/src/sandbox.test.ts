@@ -10,7 +10,7 @@ const run = (source: string, helpers = {}) => {
 
 describe("createSandbox", () => {
   it("keeps the matches check() returns", () => {
-    expect(run("function check(m) { return m.filter((x) => x.startLine === 2); }")).toEqual({ ok: true, value: [1] });
+    expect(run("function check(m) { return m.filter((x) => x.startLine === 2); }")).toEqual({ ok: true, value: [{ i: 1 }] });
   });
 
   it("stops a check that allocates without bound, and the next file still runs", () => {
@@ -20,7 +20,19 @@ describe("createSandbox", () => {
     );
     if (!sandbox.ok) throw new Error(sandbox.error);
     expect(sandbox.value([{ boom: true }])).toEqual({ ok: false, error: "out of memory" });
-    expect(sandbox.value([{ boom: false }])).toEqual({ ok: true, value: [0] });
+    expect(sandbox.value([{ boom: false }])).toEqual({ ok: true, value: [{ i: 0 }] });
+  });
+
+  it("narrows a report to a span inside its match", () => {
+    const sandbox = createSandbox("function check(m) { return [{ match: m[0], at: [1, 2] }]; }", {});
+    if (!sandbox.ok) throw new Error(sandbox.error);
+    expect(sandbox.value([{ text: "abc" }])).toEqual({ ok: true, value: [{ i: 0, at: [1, 2] }] });
+  });
+
+  it("rejects a span outside the match", () => {
+    const sandbox = createSandbox("function check(m) { return [{ match: m[0], at: [0, 9] }]; }", {});
+    if (!sandbox.ok) throw new Error(sandbox.error);
+    expect(sandbox.value([{ text: "abc" }])).toEqual({ ok: false, error: "{ match, at } needs at: [start, end] inside match.text" });
   });
 
   it("stops an infinite loop", () => {
@@ -31,7 +43,7 @@ describe("createSandbox", () => {
   it("has no I/O, clock, or randomness", () => {
     const probe =
       "function check(m) { return [typeof require, typeof process, typeof fetch, typeof Date, typeof Math.random, typeof setTimeout, typeof std, typeof os].every((t) => t === 'undefined') ? m : []; }";
-    expect(run(probe)).toEqual({ ok: true, value: [0, 1] });
+    expect(run(probe)).toEqual({ ok: true, value: [{ i: 0 }, { i: 1 }] });
   });
 
   it("rejects a check that returns copies instead of the matches it was given", () => {
@@ -62,6 +74,6 @@ describe("createSandbox", () => {
   it("does not let check.js reach host objects through a helper result", () => {
     const helpers = { comments: () => [{ text: "x" }] };
     const probe = "function check(m, h) { const c = h.comments(); return c[0].constructor.constructor('return typeof process')() === 'undefined' ? m : []; }";
-    expect(run(probe, helpers)).toEqual({ ok: true, value: [0, 1] });
+    expect(run(probe, helpers)).toEqual({ ok: true, value: [{ i: 0 }, { i: 1 }] });
   });
 });
