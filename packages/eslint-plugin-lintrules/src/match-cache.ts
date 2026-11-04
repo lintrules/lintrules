@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, utimesSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { threadId } from "node:worker_threads";
+import { pruneCache } from "./prune-cache.js";
 
 const findCacheRoot = (from: string): string | null => {
   const setting = process.env.LINTRULES_CACHE;
@@ -14,6 +15,14 @@ const findCacheRoot = (from: string): string | null => {
 };
 
 const root = findCacheRoot(process.cwd());
+if (root) {
+  try {
+    mkdirSync(root, { recursive: true });
+    pruneCache(root);
+  } catch {
+    // Pruning is housekeeping; a failure here must not stop the lint run.
+  }
+}
 const hash = (text: string) => createHash("sha1").update(text).digest("hex");
 
 // One file per (rule, file text) pair, written with a rename, so parallel lint workers never share a write.
@@ -22,7 +31,11 @@ export const matchCache = {
   read(ruleKey: string, text: string): unknown {
     if (!root) return undefined;
     try {
-      return JSON.parse(readFileSync(join(root, ruleKey, `${hash(text)}.json`), "utf8"));
+      const path = join(root, ruleKey, `${hash(text)}.json`);
+      const value: unknown = JSON.parse(readFileSync(path, "utf8"));
+      const now = Date.now() / 1000;
+      utimesSync(path, now, now);
+      return value;
     } catch {
       return undefined;
     }

@@ -16,11 +16,20 @@ const failWith = (context: Rule.RuleContext, id: string, message: string) => {
   if (!ruleErrors.add(context.filename, text)) context.report({ loc: { line: 1, column: 0 }, message: text });
 };
 
+const FILE_ONLY_HELPERS = new Set(["comments"]);
+
 type HostHelperFactory = (context: Rule.RuleContext) => (...args: unknown[]) => unknown;
 
 export const toEslintRule = (pkg: RulePackage): Rule.RuleModule => {
   const { manifest, spec, checkSource } = pkg;
-  const matcher = createMatcher(spec, matchCache.key(`${pluginVersion}\n${JSON.stringify(spec)}`));
+  const ruleKey = matchCache.key(`${pluginVersion}\n${JSON.stringify(spec)}`);
+  const matcher = createMatcher(spec, ruleKey);
+  // A fresh sandbox per file makes check.js a function of its input. When every helper it calls
+  // reads only the file text, its result can be cached by that text too.
+  const checkKey =
+    checkSource !== null && manifest.helpers.every((h) => FILE_ONLY_HELPERS.has(h))
+      ? matchCache.key(`${ruleKey}\n${checkSource}`)
+      : null;
   const current: { context: Rule.RuleContext | null } = { context: null };
   const helpers = Object.fromEntries(
     manifest.helpers.map((name) => [name, (...args: unknown[]) => (coreHelpers[name] as HostHelperFactory)(current.context!)(...args)]),
@@ -46,7 +55,10 @@ export const toEslintRule = (pkg: RulePackage): Rule.RuleModule => {
           if (matches.length === 0) return;
 
           let kept = matches.map((_, i) => i);
-          if (checkSource !== null) {
+          const text = context.sourceCode.text;
+          const cachedKeep = checkKey === null ? undefined : matchCache.read(`${checkKey}-${language.lang}`, text);
+          if (Array.isArray(cachedKeep)) kept = cachedKeep as number[];
+          else if (checkSource !== null) {
             sandbox ??= createSandbox(checkSource, helpers);
             if (!sandbox.ok) return failWith(context, manifest.id, sandbox.error);
             current.context = context;
@@ -54,6 +66,7 @@ export const toEslintRule = (pkg: RulePackage): Rule.RuleModule => {
             current.context = null;
             if (!picked.ok) return failWith(context, manifest.id, picked.error);
             kept = picked.value;
+            if (checkKey !== null) matchCache.write(`${checkKey}-${language.lang}`, text, kept);
           }
 
           for (const i of kept) {
