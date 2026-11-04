@@ -1,0 +1,6 @@
+rule:
+  kind: expression_statement
+  has:
+    kind: assignment_expression
+    pattern: process.env.$K = $V
+fix: vi.stubEnv("$K", $V);

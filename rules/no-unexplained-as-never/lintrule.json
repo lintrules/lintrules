@@ -1,0 +1,12 @@
+{
+  "id": "no-unexplained-as-never",
+  "version": "1.0.0",
+  "summary": "`as never` needs a comment saying why the type system can't express this.",
+  "guards": "Agents silencing a type error with `as never` instead of fixing the types.",
+  "languages": ["TypeScript", "Tsx"],
+  "linters": ["eslint", "oxlint"],
+  "helpers": ["comments"],
+  "message": "Explain this `as never` in a comment on the same or the previous line, or fix the types so it isn't needed.",
+  "license": "MIT",
+  "tags": ["typescript", "type-safety"]
+}

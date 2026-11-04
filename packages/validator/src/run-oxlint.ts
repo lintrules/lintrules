@@ -1,0 +1,59 @@
+import { spawnSync } from "node:child_process";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { dirname, join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+
+type Mode = "check" | "fix" | "suggest";
+type Diagnostic = { code?: string; filename: string; message: string; labels?: { span: { line: number } }[] };
+
+const require = createRequire(import.meta.url);
+const oxlintBin = join(dirname(require.resolve("oxlint/package.json")), "bin", "oxlint");
+const pluginEntry = fileURLToPath(import.meta.resolve("eslint-plugin-lintrules"));
+
+const listFiles = (dir: string): string[] =>
+  readdirSync(dir, { recursive: true, withFileTypes: true }).filter((d) => d.isFile()).map((d) => join(d.parentPath, d.name));
+
+export const runOxlint = (stage: string, id: string, mode: Mode) => {
+  writeFileSync(
+    join(stage, ".oxlintrc.json"),
+    JSON.stringify({
+      plugins: [],
+      categories: { correctness: "off" },
+      jsPlugins: [{ name: "lintrules", specifier: pluginEntry }],
+      rules: { [`lintrules/${id}`]: "error", "lintrules/rule-error": "error" },
+    }),
+  );
+  const fixFlags = mode === "fix" ? ["--fix"] : mode === "suggest" ? ["--fix-suggestions"] : [];
+  const run = spawnSync(oxlintBin, ["-c", ".oxlintrc.json", "--format", "json", ...fixFlags, "fixtures"], {
+    cwd: stage,
+    encoding: "utf8",
+    env: { ...process.env, LINTRULES_DIR: join(stage, "rules"), LINTRULES_CACHE: "0" },
+  });
+  const parsed = (() => {
+    try {
+      return JSON.parse(run.stdout) as { diagnostics: Diagnostic[] };
+    } catch {
+      return null;
+    }
+  })();
+  if (!parsed) return { ok: false as const, error: `oxlint failed: ${(run.stderr || run.stdout).trim().slice(0, 500)}` };
+
+  const byFile = new Map<string, { rule: string; line: number; message: string }[]>();
+  for (const d of parsed.diagnostics) {
+    const path = relative("fixtures", d.filename);
+    const rule = /^lintrules\((.+)\)$/.exec(d.code ?? "")?.[1];
+    const list = byFile.get(path) ?? [];
+    list.push({ rule: rule ? `lintrules/${rule}` : (d.code ?? ""), line: d.labels?.[0]?.span.line ?? 0, message: d.message });
+    byFile.set(path, list);
+  }
+  const files = listFiles(join(stage, "fixtures")).map((abs) => relative(join(stage, "fixtures"), abs));
+  return {
+    ok: true as const,
+    value: files.map((path) => ({
+      path,
+      reports: byFile.get(path) ?? [],
+      output: mode === "check" ? null : readFileSync(join(stage, "fixtures", path), "utf8"),
+    })),
+  };
+};

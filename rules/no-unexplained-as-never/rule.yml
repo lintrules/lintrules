@@ -1,0 +1,12 @@
+rule:
+  any:
+    - kind: as_expression
+      has:
+        kind: predefined_type
+        regex: ^never$
+    - kind: type_assertion
+      has:
+        kind: type_arguments
+        has:
+          kind: predefined_type
+          regex: ^never$

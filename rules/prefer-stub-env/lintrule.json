@@ -1,0 +1,13 @@
+{
+  "id": "prefer-stub-env",
+  "version": "1.0.0",
+  "summary": "Set env vars in tests with vi.stubEnv, which vitest undoes after the test.",
+  "guards": "Agents assigning process.env in a test, leaking the value into every test that runs after it.",
+  "languages": ["TypeScript", "Tsx", "JavaScript", "Jsx"],
+  "linters": ["eslint", "oxlint"],
+  "fixKind": "fix",
+  "message": "Use vi.stubEnv instead of assigning process.env. The assignment leaks into later tests; vi.unstubAllEnvs restores a stub.",
+  "license": "MIT",
+  "tags": ["testing"],
+  "libraries": ["vitest"]
+}

@@ -1,0 +1,4 @@
+rule:
+  any:
+    - pattern: $X as $T
+    - pattern: <$T>$X

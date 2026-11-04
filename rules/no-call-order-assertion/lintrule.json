@@ -1,0 +1,12 @@
+{
+  "id": "no-call-order-assertion",
+  "version": "1.0.0",
+  "summary": "Tests don't assert the order of internal calls.",
+  "guards": "Agents writing tests that pin which internal call happened first instead of what the code produced.",
+  "languages": ["TypeScript", "Tsx", "JavaScript", "Jsx"],
+  "linters": ["eslint", "oxlint"],
+  "message": "Don't assert call order: it pins how the code works, not what it does. Assert the outcome a caller can see.",
+  "license": "MIT",
+  "tags": ["testing"],
+  "libraries": ["vitest"]
+}

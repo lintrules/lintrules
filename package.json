@@ -1,0 +1,12 @@
+{
+  "name": "lintrules-monorepo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "pnpm -r build",
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck",
+    "validate": "node packages/validator/dist/bin.js rules"
+  },
+  "packageManager": "pnpm@10.33.2"
+}

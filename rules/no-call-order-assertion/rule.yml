@@ -1,0 +1,3 @@
+rule:
+  kind: member_expression
+  pattern: $MOCK.invocationCallOrder

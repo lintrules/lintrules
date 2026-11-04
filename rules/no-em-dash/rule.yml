@@ -1,0 +1,8 @@
+rule:
+  any:
+    - kind: string_fragment
+      regex: "—"
+    - kind: comment
+      regex: "—"
+    - kind: jsx_text
+      regex: "—"

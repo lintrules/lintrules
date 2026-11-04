@@ -1,0 +1,12 @@
+{
+  "id": "max-comment-lines",
+  "version": "1.0.0",
+  "summary": "A comment spans at most 3 lines.",
+  "guards": "Agents narrating code in long comments that restate what the code does and go stale.",
+  "languages": ["TypeScript", "Tsx", "JavaScript", "Jsx"],
+  "linters": ["eslint", "oxlint"],
+  "helpers": ["comments"],
+  "message": "This comment is longer than 3 lines. Keep only the non-obvious why, in plain words.",
+  "license": "MIT",
+  "tags": ["comments", "readability"]
+}
