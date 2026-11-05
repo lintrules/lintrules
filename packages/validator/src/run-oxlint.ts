@@ -25,7 +25,8 @@ export const runOxlint = (stage: string, id: string, mode: Mode) => {
     }),
   );
   const fixFlags = mode === "fix" ? ["--fix"] : mode === "suggest" ? ["--fix-suggestions"] : [];
-  const run = spawnSync(oxlintBin, ["-c", ".oxlintrc.json", "--format", "json", ...fixFlags, "fixtures"], {
+  // Through node, not the bin script: Windows cannot run a file by its shebang.
+  const run = spawnSync(process.execPath, [oxlintBin, "-c", ".oxlintrc.json", "--format", "json", ...fixFlags, "fixtures"], {
     cwd: stage,
     encoding: "utf8",
     env: { ...process.env, LINTRULES_DIR: join(stage, "rules"), LINTRULES_CACHE: "0" },
@@ -37,7 +38,10 @@ export const runOxlint = (stage: string, id: string, mode: Mode) => {
       return null;
     }
   })();
-  if (!parsed) return { ok: false as const, error: `oxlint failed: ${(run.stderr || run.stdout).trim().slice(0, 500)}` };
+  if (!parsed) {
+    const why = run.error?.message ?? (run.stderr || run.stdout || "no output").trim();
+    return { ok: false as const, error: `oxlint failed: ${why.slice(0, 500)}` };
+  }
 
   const byFile = new Map<string, { rule: string; line: number; message: string }[]>();
   for (const d of parsed.diagnostics) {

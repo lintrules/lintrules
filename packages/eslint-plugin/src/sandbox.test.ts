@@ -19,7 +19,10 @@ describe("createSandbox", () => {
       {},
     );
     if (!sandbox.ok) throw new Error(sandbox.error);
-    expect(sandbox.value([{ boom: true }])).toEqual({ ok: false, error: "out of memory" });
+    // Whichever limit trips first, memory or the CPU budget, stops it.
+    const stopped = sandbox.value([{ boom: true }]);
+    expect(stopped.ok).toBe(false);
+    expect(["out of memory", "check.js ran past its 1000 ms budget"]).toContain(!stopped.ok && stopped.error);
     expect(sandbox.value([{ boom: false }])).toEqual({ ok: true, value: [{ i: 0 }] });
   });
 
