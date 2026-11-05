@@ -45,6 +45,12 @@ export default defineConfig({
 
 Each installed rule is enabled at `error`. Pass `{ severity: "warn" }` to change the default, or override one rule after the spread. A rule that fails to load or run is reported as `lintrules/rule-error`.
 
+Every rule accepts files that may break it for now, each with a reason. A listed file that no longer breaks the rule fails lint, so the list only shrinks:
+
+```js
+"lintrules/prefer-stub-env": ["error", { exceptions: [{ file: "src/legacy/env.test.ts", reason: "not on vi.stubEnv yet" }] }],
+```
+
 Matches are cached in `node_modules/.cache/lintrules`. Set `LINTRULES_CACHE=0` to turn the cache off.
 
 ## Develop

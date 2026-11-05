@@ -62,3 +62,41 @@ describe("createPlugin", () => {
     expect(messages[0]?.message).toMatch(/^lintrules rule error: no-em-dash: .*lintrule.json/);
   });
 });
+
+describe("exceptions", () => {
+  const dir = rulesWith(["no-call-order-assertion"]);
+  const cwd = "/repo";
+  const run = (filename: string, code: string) =>
+    new Linter({ cwd }).verify(
+      code,
+      [
+        {
+          files: ["**/*.ts"],
+          languageOptions: { parser: tsParser },
+          plugins: { lintrules: createPlugin(dir) as unknown as ESLint.Plugin },
+          rules: {
+            "lintrules/no-call-order-assertion": [
+              "error",
+              { exceptions: [{ file: "src/legacy.test.ts", reason: "asserts call order on fakes" }] },
+            ],
+          },
+        },
+      ],
+      `${cwd}/${filename}`,
+    );
+  const breaking = "mock.invocationCallOrder[0];\n";
+
+  it("skips a listed file that still breaks the rule", () => {
+    expect(run("src/legacy.test.ts", breaking)).toEqual([]);
+  });
+
+  it("still reports files that are not listed", () => {
+    expect(run("src/other.test.ts", breaking)).toHaveLength(1);
+  });
+
+  it("reports a listed file once it no longer breaks the rule", () => {
+    expect(run("src/legacy.test.ts", "export const ok = 1;\n").map((m) => m.message)).toEqual([
+      "src/legacy.test.ts is listed as an exception but no longer breaks this rule. Remove it from the rule's exceptions.",
+    ]);
+  });
+});

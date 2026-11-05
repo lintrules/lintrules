@@ -1,5 +1,5 @@
 import type { Rule } from "eslint";
-import { extname } from "node:path";
+import { extname, relative, sep } from "node:path";
 import type { loadRulePackage } from "./load-rule-package.js";
 import { createMatcher } from "./matcher.js";
 import { createSandbox } from "./sandbox.js";
@@ -17,6 +17,32 @@ const failWith = (context: Rule.RuleContext, id: string, message: string) => {
 };
 
 const FILE_ONLY_HELPERS = new Set(["comments"]);
+
+// Every rule takes the same option: files allowed to break it, each with a reason. A listed file that
+// no longer breaks the rule is reported, so the list can only shrink.
+const optionsSchema = [
+  {
+    type: "object" as const,
+    properties: {
+      exceptions: {
+        type: "array" as const,
+        items: {
+          type: "object" as const,
+          properties: { file: { type: "string" as const }, reason: { type: "string" as const, minLength: 1 } },
+          required: ["file", "reason"],
+          additionalProperties: false,
+        },
+      },
+    },
+    additionalProperties: false,
+  },
+];
+
+const isExcepted = (context: Rule.RuleContext) => {
+  const exceptions = (context.options[0] as { exceptions?: { file: string }[] } | undefined)?.exceptions ?? [];
+  const file = relative(context.cwd, context.filename).split(sep).join("/");
+  return { file, excepted: exceptions.some((e) => e.file === file) };
+};
 
 type HostHelperFactory = (context: Rule.RuleContext) => (...args: unknown[]) => unknown;
 
@@ -40,7 +66,7 @@ export const toEslintRule = (pkg: RulePackage): Rule.RuleModule => {
     meta: {
       type: "problem",
       docs: { description: manifest.summary },
-      schema: [],
+      schema: optionsSchema,
       ...(spec.fix && manifest.fixKind === "fix" ? { fixable: "code" as const } : {}),
       ...(spec.fix && manifest.fixKind === "suggestion" ? { hasSuggestions: true } : {}),
     },
@@ -49,16 +75,17 @@ export const toEslintRule = (pkg: RulePackage): Rule.RuleModule => {
       if (!language || !manifest.languages.includes(language.name)) return {};
       return {
         Program() {
+          const { file, excepted } = isExcepted(context);
           const found = matcher.find(context.sourceCode.text, language.lang);
           if (!found.ok) return failWith(context, manifest.id, found.error);
           const matches = found.value;
-          if (matches.length === 0) return;
 
           let kept: { i: number; at?: [number, number] }[] = matches.map((_, i) => ({ i }));
           const text = context.sourceCode.text;
-          const cachedKeep = checkKey === null ? undefined : matchCache.read(`${checkKey}-${language.lang}`, text);
+          const cachedKeep =
+            checkKey === null || matches.length === 0 ? undefined : matchCache.read(`${checkKey}-${language.lang}`, text);
           if (Array.isArray(cachedKeep)) kept = cachedKeep as typeof kept;
-          else if (checkSource !== null) {
+          else if (checkSource !== null && matches.length > 0) {
             sandbox ??= createSandbox(checkSource, helpers);
             if (!sandbox.ok) return failWith(context, manifest.id, sandbox.error);
             current.context = context;
@@ -69,6 +96,14 @@ export const toEslintRule = (pkg: RulePackage): Rule.RuleModule => {
             if (checkKey !== null) matchCache.write(`${checkKey}-${language.lang}`, text, kept);
           }
 
+          if (excepted) {
+            if (kept.length === 0)
+              context.report({
+                loc: { line: 1, column: 0 },
+                message: `${file} is listed as an exception but no longer breaks this rule. Remove it from the rule's exceptions.`,
+              });
+            return;
+          }
           for (const { i, at } of kept) {
             const m = matches[i]!;
             const fix =
