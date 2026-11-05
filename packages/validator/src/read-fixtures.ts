@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { extname, join } from "node:path";
+import { extname, join, sep } from "node:path";
 
 const MARKER = /\s*\/\/ expect\b.*$/;
 const LINTABLE = new Set([".ts", ".mts", ".cts", ".tsx", ".js", ".mjs", ".cjs", ".jsx"]);
@@ -24,10 +24,10 @@ const readGroup = (dir: string, group: "valid" | "invalid") => {
   return readdirSync(root, { recursive: true, withFileTypes: true })
     .filter((d) => d.isFile() && LINTABLE.has(extname(d.name)) && !isFixed(d.name))
     .map((d) => {
-      const rel = join(d.parentPath.slice(root.length + 1), d.name);
+      const rel = join(d.parentPath.slice(root.length + 1), d.name).split(sep).join("/");
       const fixedPath = join(root, fixedNameOf(rel));
       return {
-        path: join(group, rel),
+        path: `${group}/${rel}`,
         ...strip(readFileSync(join(root, rel), "utf8")),
         fixed: existsSync(fixedPath) ? strip(readFileSync(fixedPath, "utf8")).source : null,
       };

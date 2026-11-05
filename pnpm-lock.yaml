@@ -8,7 +8,7 @@ importers:
 
   .: {}
 
-  packages/eslint-plugin-lintrules:
+  packages/eslint-plugin:
     dependencies:
       '@ast-grep/napi':
         specifier: ^0.51.1
@@ -41,15 +41,15 @@ importers:
 
   packages/validator:
     dependencies:
+      '@lintrules/eslint-plugin':
+        specifier: workspace:*
+        version: link:../eslint-plugin
       '@typescript-eslint/parser':
         specifier: ^8.72.1
         version: 8.72.1(eslint@10.14.0)(typescript@6.0.3)
       eslint:
         specifier: ^10.14.0
         version: 10.14.0
-      eslint-plugin-lintrules:
-        specifier: workspace:*
-        version: link:../eslint-plugin-lintrules
       oxlint:
         specifier: ^1.91.0
         version: 1.91.0

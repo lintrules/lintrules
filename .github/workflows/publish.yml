@@ -1,0 +1,43 @@
+name: Publish packages
+
+on:
+  push:
+    branches: [main]
+    paths: ["packages/**", ".github/workflows/publish.yml"]
+  workflow_dispatch: {}
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    # Stays off until the repo variable PUBLISH_ENABLED is set to "true".
+    if: github.ref == 'refs/heads/main' && vars.PUBLISH_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      max-parallel: 1
+      matrix:
+        package: [eslint-plugin, validator]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          registry-url: https://registry.npmjs.org
+      - run: pnpm install --frozen-lockfile && pnpm build && pnpm test
+      - name: Publish this version unless npm already has it
+        working-directory: packages/${{ matrix.package }}
+        run: |
+          name=$(node -p 'require("./package.json").name')
+          version=$(node -p 'require("./package.json").version')
+          if [ "$(npm view "$name@$version" version 2>/dev/null)" = "$version" ]; then echo "$name@$version is already published"; exit 0; fi
+          pnpm publish --no-git-checks --access public --provenance
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

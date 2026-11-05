@@ -43,7 +43,7 @@ export const createPlugin = (rulesDir: string) => {
   });
 
   const plugin = {
-    meta: { name: "eslint-plugin-lintrules", version: pluginVersion },
+    meta: { name: "@lintrules/eslint-plugin", version: pluginVersion },
     rules,
     installedRules,
     configs: {

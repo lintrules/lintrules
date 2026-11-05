@@ -1,7 +1,7 @@
 import { ESLint, type Linter } from "eslint";
 import tsParser from "@typescript-eslint/parser";
-import { createPlugin } from "eslint-plugin-lintrules/internal";
-import { join, relative } from "node:path";
+import { createPlugin } from "@lintrules/eslint-plugin/internal";
+import { join, relative, sep } from "node:path";
 
 type Mode = "check" | "fix" | "suggest";
 
@@ -34,7 +34,7 @@ export const runEslint = async (stage: string, id: string, typed: boolean, mode:
   });
   const results = await eslint.lintFiles(["fixtures"]);
   return results.map((r) => ({
-    path: relative(join(stage, "fixtures"), r.filePath),
+    path: relative(join(stage, "fixtures"), r.filePath).split(sep).join("/"),
     reports: r.messages.map((m) => ({ rule: m.ruleId ?? "", line: m.line, message: m.message })),
     output: mode === "fix" ? (r.output ?? r.source ?? null) : mode === "suggest" ? applySuggestions(r.source ?? "", r.messages) : null,
   }));

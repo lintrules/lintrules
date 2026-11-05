@@ -1,6 +1,6 @@
 import { rmSync } from "node:fs";
 import { extname } from "node:path";
-import { createMatcher, createSandbox, languages, loadRulePackage } from "eslint-plugin-lintrules/internal";
+import { createMatcher, createSandbox, languages, loadRulePackage } from "@lintrules/eslint-plugin/internal";
 import { readFixtures } from "./read-fixtures.js";
 import { stageRule } from "./stage-rule.js";
 import { runEslint } from "./run-eslint.js";
@@ -26,7 +26,7 @@ const checkManifest = ({ manifest, spec, checkSource }: Pkg) => {
   if (spec.fix !== undefined && manifest.fixKind === undefined) problems.push('fixKind: rule.yml has a fix, so set fixKind to "fix" or "suggestion"');
   if (spec.fix === undefined && manifest.fixKind !== undefined) problems.push("fixKind: set, but rule.yml has no fix");
   if (manifest.plugin && newer(manifest.plugin, pluginVersion))
-    problems.push(`plugin: needs eslint-plugin-lintrules ${manifest.plugin}, this validator has ${pluginVersion}`);
+    problems.push(`plugin: needs @lintrules/eslint-plugin ${manifest.plugin}, this validator has ${pluginVersion}`);
   return problems;
 };
 

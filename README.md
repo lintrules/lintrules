@@ -16,7 +16,7 @@ no-unexplained-as-never/
 
 ## Packages
 
-- `packages/eslint-plugin-lintrules` loads every rule in `lint-rules/` (or `$LINTRULES_DIR`) and runs it in ESLint or Oxlint.
+- `packages/eslint-plugin` loads every rule in `lint-rules/` (or `$LINTRULES_DIR`) and runs it in ESLint or Oxlint.
 - `packages/validator` (`lintrules-validate`) checks a rule: manifest, matcher, sandbox, fixtures on every listed linter, fixes, and libraries.
 - `rules/` holds the starter rules.
 
@@ -24,7 +24,7 @@ no-unexplained-as-never/
 
 ```js
 // eslint.config.js
-import lintrules from "eslint-plugin-lintrules";
+import lintrules from "@lintrules/eslint-plugin";
 
 export default [
   // ...your config
@@ -35,10 +35,10 @@ export default [
 ```ts
 // oxlint.config.ts
 import { defineConfig } from "oxlint";
-import lintrules from "eslint-plugin-lintrules";
+import lintrules from "@lintrules/eslint-plugin";
 
 export default defineConfig({
-  jsPlugins: [{ name: "lintrules", specifier: "eslint-plugin-lintrules" }],
+  jsPlugins: [{ name: "lintrules", specifier: "@lintrules/eslint-plugin" }],
   rules: { ...lintrules.installedRules("oxlint") },
 });
 ```

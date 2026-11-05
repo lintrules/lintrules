@@ -12,7 +12,8 @@ const project = () => {
   mkdirSync(join(root, "src"));
   writeFileSync(join(root, "src", "a.ts"), "");
   writeFileSync(join(root, "src", "a.test.ts"), "");
-  symlinkSync(outside, join(root, "src", "linked"));
+  // A junction needs no admin rights on Windows; elsewhere the type is ignored.
+  symlinkSync(outside, join(root, "src", "linked"), "junction");
   const context = { cwd: root, filename: join(root, "src", "a.ts") } as Rule.RuleContext;
   return { exists: fileExists(context), outside };
 };

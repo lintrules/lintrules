@@ -1,9 +1,23 @@
 {
-  "name": "eslint-plugin-lintrules",
+  "name": "@lintrules/eslint-plugin",
   "version": "0.1.0",
   "description": "Runs lintrules.sh rule packages inside ESLint and Oxlint",
   "type": "module",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lintrules/lintrules.git",
+    "directory": "packages/eslint-plugin"
+  },
+  "homepage": "https://lintrules.sh",
+  "bugs": "https://github.com/lintrules/lintrules/issues",
+  "keywords": [
+    "eslint",
+    "eslintplugin",
+    "oxlint",
+    "lint",
+    "agents"
+  ],
   "exports": {
     ".": "./dist/index.js",
     "./manifest": "./dist/manifest.schema.js",
@@ -11,8 +25,14 @@
     "./package.json": "./package.json"
   },
   "files": [
-    "dist"
+    "dist",
+    "LICENSE",
+    "README.md"
   ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
   "scripts": {
     "build": "rm -rf dist && tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",

@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { dirname, join, relative } from "node:path";
+import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 type Mode = "check" | "fix" | "suggest";
@@ -9,7 +9,7 @@ type Diagnostic = { code?: string; filename: string; message: string; labels?: {
 
 const require = createRequire(import.meta.url);
 const oxlintBin = join(dirname(require.resolve("oxlint/package.json")), "bin", "oxlint");
-const pluginEntry = fileURLToPath(import.meta.resolve("eslint-plugin-lintrules"));
+const pluginEntry = fileURLToPath(import.meta.resolve("@lintrules/eslint-plugin"));
 
 const listFiles = (dir: string): string[] =>
   readdirSync(dir, { recursive: true, withFileTypes: true }).filter((d) => d.isFile()).map((d) => join(d.parentPath, d.name));
@@ -41,13 +41,13 @@ export const runOxlint = (stage: string, id: string, mode: Mode) => {
 
   const byFile = new Map<string, { rule: string; line: number; message: string }[]>();
   for (const d of parsed.diagnostics) {
-    const path = relative("fixtures", d.filename);
+    const path = relative("fixtures", d.filename).split(/[\\/]/).join("/");
     const rule = /^lintrules\((.+)\)$/.exec(d.code ?? "")?.[1];
     const list = byFile.get(path) ?? [];
     list.push({ rule: rule ? `lintrules/${rule}` : (d.code ?? ""), line: d.labels?.[0]?.span.line ?? 0, message: d.message });
     byFile.set(path, list);
   }
-  const files = listFiles(join(stage, "fixtures")).map((abs) => relative(join(stage, "fixtures"), abs));
+  const files = listFiles(join(stage, "fixtures")).map((abs) => relative(join(stage, "fixtures"), abs).split(sep).join("/"));
   return {
     ok: true as const,
     value: files.map((path) => ({

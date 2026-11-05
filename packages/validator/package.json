@@ -1,12 +1,36 @@
 {
-  "name": "lintrules-validator",
+  "name": "@lintrules/validator",
   "version": "0.1.0",
   "description": "Checks a lintrules.sh rule package: manifest, matcher, fixtures and fixes",
   "type": "module",
   "license": "MIT",
-  "bin": { "lintrules-validate": "./dist/bin.js" },
-  "exports": { ".": "./dist/validate-rule.js" },
-  "files": ["dist"],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lintrules/lintrules.git",
+    "directory": "packages/validator"
+  },
+  "homepage": "https://lintrules.sh",
+  "bugs": "https://github.com/lintrules/lintrules/issues",
+  "keywords": [
+    "lintrules",
+    "lint",
+    "validator"
+  ],
+  "bin": {
+    "lintrules-validate": "./dist/bin.js"
+  },
+  "exports": {
+    ".": "./dist/validate-rule.js"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
   "scripts": {
     "build": "rm -rf dist && tsc -p tsconfig.build.json && chmod +x dist/bin.js",
     "typecheck": "tsc --noEmit",
@@ -15,7 +39,7 @@
   "dependencies": {
     "@typescript-eslint/parser": "^8.72.1",
     "eslint": "^10.14.0",
-    "eslint-plugin-lintrules": "workspace:*",
+    "@lintrules/eslint-plugin": "workspace:*",
     "oxlint": "^1.91.0",
     "typescript": "~6.0.3",
     "validate-npm-package-name": "^8.0.0"
@@ -25,5 +49,7 @@
     "@types/validate-npm-package-name": "^4.0.2",
     "vitest": "^5.1.0"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  }
 }
