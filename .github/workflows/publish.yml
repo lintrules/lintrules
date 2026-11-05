@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   publish:
-    # Stays off until the repo variable PUBLISH_ENABLED is set to "true".
+    # Stays off until PUBLISH_ENABLED is "true" and NPM_TOKEN is in Doppler (lintrules-ci / github).
     if: github.ref == 'refs/heads/main' && vars.PUBLISH_ENABLED == 'true'
     runs-on: ubuntu-latest
     strategy:
@@ -25,6 +25,14 @@ jobs:
         package: [eslint-plugin, validator]
     steps:
       - uses: actions/checkout@v4
+      - name: Fetch secrets from Doppler (OIDC)
+        id: doppler
+        uses: dopplerhq/secrets-fetch-action@v2.0.0
+        with:
+          auth-method: oidc
+          doppler-identity-id: ${{ secrets.DOPPLER_IDENTITY }}
+          doppler-project: lintrules-ci
+          doppler-config: github
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -40,4 +48,4 @@ jobs:
           if [ "$(npm view "$name@$version" version 2>/dev/null)" = "$version" ]; then echo "$name@$version is already published"; exit 0; fi
           pnpm publish --no-git-checks --access public --provenance
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NODE_AUTH_TOKEN: ${{ steps.doppler.outputs.NPM_TOKEN }}
