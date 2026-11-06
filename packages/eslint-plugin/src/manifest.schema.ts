@@ -10,7 +10,7 @@ export const manifestSchema = z.strictObject({
   guards: z.string().min(1).max(280),
   languages: z.array(z.enum(["TypeScript", "Tsx", "JavaScript", "Jsx"])).min(1),
   linters: z.array(z.enum(["eslint", "oxlint"])).min(1),
-  helpers: z.array(z.enum(["comments", "typeOf", "fileExists"])).default([]),
+  helpers: z.array(z.enum(["comments", "typeOf", "fileExists", "filePath"])).default([]),
   plugin: z.string().regex(semver, "plugin must be a semver version").optional(),
   fixKind: z.enum(["fix", "suggestion"]).optional(),
   message: z.string().min(1).max(280),
