@@ -1,4 +1,9 @@
 import { spawnSync } from "node:child_process";
+
+// Oxlint runs untrusted rules' fixtures, and the validator also runs inside the registry server, so the
+// child gets only what it needs to start on each OS, never the caller's secrets.
+const PASSED_THROUGH = ["PATH", "Path", "SystemRoot", "SYSTEMROOT", "windir", "TEMP", "TMP", "TMPDIR", "HOME", "USERPROFILE", "LANG"];
+const childEnv = () => Object.fromEntries(PASSED_THROUGH.flatMap((k) => (process.env[k] === undefined ? [] : [[k, process.env[k]]])));
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, relative, sep } from "node:path";
@@ -29,7 +34,7 @@ export const runOxlint = (stage: string, id: string, mode: Mode) => {
   const run = spawnSync(process.execPath, [oxlintBin, "-c", ".oxlintrc.json", "--format", "json", ...fixFlags, "fixtures"], {
     cwd: stage,
     encoding: "utf8",
-    env: { ...process.env, LINTRULES_DIR: join(stage, "rules"), LINTRULES_CACHE: "0" },
+    env: { ...childEnv(), LINTRULES_DIR: join(stage, "rules"), LINTRULES_CACHE: "0" },
   });
   const parsed = (() => {
     try {
