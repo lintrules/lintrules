@@ -2,7 +2,7 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { validateRule } from "./validate-rule.js";
+import { validateRule, type OxlintHost } from "./validate-rule.js";
 
 const RULES = join(import.meta.dirname, "../../../rules");
 const copies: string[] = [];
@@ -29,6 +29,12 @@ afterEach(() => {
 describe("validateRule", () => {
   it("passes a starter rule on both linters", async () => {
     expect((await validateRule(join(RULES, "no-call-order-assertion"), { offline: true })).problems).toEqual([]);
+  });
+
+  it("runs Oxlint where the caller says, and reports a host that cannot start it", async () => {
+    const down: OxlintHost = { pluginEntry: "/nowhere/index.js", run: async () => ({ stdout: "", stderr: "out of capacity" }) };
+    const { problems } = await validateRule(join(RULES, "no-call-order-assertion"), { offline: true, oxlint: down });
+    expect(problems).toEqual(["oxlint: oxlint failed: out of capacity"]);
   });
 
   it("reports a valid file that carries a marker", async () => {

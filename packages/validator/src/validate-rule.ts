@@ -4,7 +4,7 @@ import { createMatcher, createSandbox, languages, loadRulePackage } from "@lintr
 import { readFixtures } from "./read-fixtures.js";
 import { stageRule } from "./stage-rule.js";
 import { runEslint } from "./run-eslint.js";
-import { runOxlint } from "./run-oxlint.js";
+import { localOxlint, runOxlint, type OxlintHost } from "./run-oxlint.js";
 import { checkLibraries } from "./check-libraries.js";
 import { pluginVersion } from "./plugin-version.js";
 
@@ -88,18 +88,22 @@ const compareFixes = (linter: string, fixtures: Fixtures, results: FileResult[])
   });
 };
 
-const runLinter = async (linter: "eslint" | "oxlint", pkg: Pkg, fixtures: Fixtures, mode: "check" | "fix" | "suggest") => {
+const runLinter = async (linter: "eslint" | "oxlint", pkg: Pkg, fixtures: Fixtures, mode: "check" | "fix" | "suggest", oxlint: OxlintHost) => {
   const { id, helpers } = pkg.manifest;
   const stage = stageRule(pkg.dir, id, fixtures);
   try {
     if (linter === "eslint") return { ok: true as const, value: await runEslint(stage, id, helpers.includes("typeOf"), mode) };
-    return runOxlint(stage, id, mode);
+    return await runOxlint(stage, id, mode, oxlint);
   } finally {
     rmSync(stage, { recursive: true, force: true });
   }
 };
 
-export const validateRule = async (dir: string, opts: { offline: boolean }) => {
+export type { OxlintHost };
+
+/** Checks one rule folder. `oxlint` picks where Oxlint runs; it defaults to a child process here. */
+export const validateRule = async (dir: string, opts: { offline: boolean; oxlint?: OxlintHost }) => {
+  const oxlint = opts.oxlint ?? localOxlint;
   const loaded = loadRulePackage(dir);
   if (!loaded.ok) return { id: dir, problems: [loaded.error] };
   const pkg = loaded.value;
@@ -114,14 +118,14 @@ export const validateRule = async (dir: string, opts: { offline: boolean }) => {
   if (problems.length > 0) return { id: pkg.manifest.id, problems };
 
   for (const linter of pkg.manifest.linters) {
-    const checked = await runLinter(linter, pkg, fixtures, "check");
+    const checked = await runLinter(linter, pkg, fixtures, "check", oxlint);
     if (!checked.ok) {
       problems.push(`${linter}: ${checked.error}`);
       continue;
     }
     problems.push(...compareReports(linter, pkg.manifest.id, fixtures, checked.value));
     if (pkg.manifest.fixKind === undefined) continue;
-    const fixed = await runLinter(linter, pkg, fixtures, pkg.manifest.fixKind === "fix" ? "fix" : "suggest");
+    const fixed = await runLinter(linter, pkg, fixtures, pkg.manifest.fixKind === "fix" ? "fix" : "suggest", oxlint);
     if (fixed.ok) problems.push(...compareFixes(linter, fixtures, fixed.value));
     else problems.push(`${linter}: ${fixed.error}`);
   }
