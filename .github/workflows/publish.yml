@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   publish:
-    # Stays off until PUBLISH_ENABLED is "true" and NPM_TOKEN is in Doppler (lintrules-ci / github).
+    # Stays off until the repo variable PUBLISH_ENABLED is "true".
     if: github.ref == 'refs/heads/main' && vars.PUBLISH_ENABLED == 'true'
     runs-on: ubuntu-latest
     strategy:
