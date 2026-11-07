@@ -30,8 +30,9 @@ export const runOxlint = (stage: string, id: string, mode: Mode) => {
     }),
   );
   const fixFlags = mode === "fix" ? ["--fix"] : mode === "suggest" ? ["--fix-suggestions"] : [];
-  // Through node, not the bin script: Windows cannot run a file by its shebang.
-  const run = spawnSync(process.execPath, [oxlintBin, "-c", ".oxlintrc.json", "--format", "json", ...fixFlags, "fixtures"], {
+  // Through node, not the bin script: Windows cannot run a file by its shebang. One thread, because
+  // with JS plugins oxlint reserves 4 GiB of address space per thread, which a serverless function refuses.
+  const run = spawnSync(process.execPath, [oxlintBin, "-c", ".oxlintrc.json", "--format", "json", "--threads=1", ...fixFlags, "fixtures"], {
     cwd: stage,
     encoding: "utf8",
     env: { ...childEnv(), LINTRULES_DIR: join(stage, "rules"), LINTRULES_CACHE: "0" },
